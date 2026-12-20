@@ -1,0 +1,46 @@
+package app.muse.profiles.ui.home
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.muse.profiles.data.ProfileColors
+import app.muse.profiles.data.ProfileEntity
+import app.muse.profiles.data.ProfileRepository
+import app.muse.profiles.web.TabManager
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+@HiltViewModel
+class HomeViewModel @Inject constructor(
+    private val repo: ProfileRepository,
+    private val tabs: TabManager,
+) : ViewModel() {
+
+    /** null = still loading. */
+    val profiles: StateFlow<List<ProfileEntity>?> = repo.profiles
+        .map<List<ProfileEntity>, List<ProfileEntity>?> { it }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun create(name: String, color: Int) {
+        viewModelScope.launch { repo.create(name, color) }
+    }
+
+    fun update(profile: ProfileEntity, name: String, color: Int) {
+        viewModelScope.launch { repo.update(profile.id, name, color) }
+    }
+
+    fun delete(profile: ProfileEntity) {
+        viewModelScope.launch {
+            tabs.deleteProfile(profile)
+            repo.delete(profile.id)
+        }
+    }
+
+    /** Returns the id of the most recently used profile, creating one if none exist. */
+    suspend fun defaultProfileId(): String =
+        repo.latest()?.id ?: repo.create("Main", ProfileColors.first()).id
+}
