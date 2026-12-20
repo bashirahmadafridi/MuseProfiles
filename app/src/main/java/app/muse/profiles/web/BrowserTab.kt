@@ -67,7 +67,7 @@ class BrowserTab(
     private var restrict = initial.restrictToMuse
     private var appliedUa: String? = null
     private var pendingScrollY = profile.scrollY
-    private val defaultUa: String = WebSettings.getDefaultUserAgent(app)
+    private val defaultUa: String = WebSettings.getDefaultUserAgent(app).replace("; wv", "")
 
     init {
         // Must happen before any content is loaded.
@@ -100,7 +100,7 @@ class BrowserTab(
             safeBrowsingEnabled = true
             mediaPlaybackRequiresUserGesture = false
             javaScriptCanOpenWindowsAutomatically = true
-            setSupportMultipleWindows(false)
+            setSupportMultipleWindows(true)
             setSupportZoom(true)
             builtInZoomControls = true
             displayZoomControls = false
